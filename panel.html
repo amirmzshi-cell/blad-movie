@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLAD ADMIN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2"><\/scr'+'ipt>');}</script>
+  <style>body{font-family:sans-serif;background:#09090D;color:#fff;}</style>
+</head>
+<body class="min-h-screen">
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-[#14141C] p-6 space-y-4">
+      <div class="text-center"><h1 class="text-2xl font-black text-red-600">BLAD ADMIN</h1><p class="text-xs text-gray-400 mt-1">ورود مدیر کل پلتفرم</p></div>
+      <input id="loginEmail" type="email" placeholder="ایمیل ادمین" class="w-full rounded-xl bg-black/60 border border-white/10 p-3 text-sm" dir="ltr" />
+      <input id="loginPass" type="password" placeholder="رمز عبور" class="w-full rounded-xl bg-black/60 border border-white/10 p-3 text-sm" dir="ltr" />
+      <button type="button" onclick="handleLogin()" class="w-full rounded-xl bg-red-600 py-3 font-bold">ورود به پنل</button>
+      <p id="loginMsg" class="text-xs text-center text-amber-400 min-h-[20px]">در حال آماده شدن...</p>
+    </div>
+  </div>
+
+  <div id="appBox" class="hidden min-h-screen flex flex-col">
+    <header class="border-b border-white/10 bg-[#14141C] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div><span class="text-xl font-black text-red-600">BLAD</span> <span class="text-lg font-bold">ADMIN</span></div>
+      <nav class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="switchTab('titles')" class="tab-btn rounded-xl bg-red-600 px-3 py-2 text-xs font-bold" data-tab="titles">🎬 فیلم و سریال</button>
+        <button type="button" onclick="switchTab('theme')" class="tab-btn rounded-xl bg-white/5 px-3 py-2 text-xs font-bold" data-tab="theme">🎨 ظاهر</button>
+        <button type="button" onclick="switchTab('more')" class="tab-btn rounded-xl bg-white/5 px-3 py-2 text-xs font-bold" data-tab="more">⚙️ تبلیغات و ژانر</button>
+        <button type="button" onclick="switchTab('stats')" class="tab-btn rounded-xl bg-white/5 px-3 py-2 text-xs font-bold" data-tab="stats">📊 آمار</button>
+        <button type="button" onclick="logout()" class="rounded-xl bg-white/5 px-3 py-2 text-xs text-red-400">خروج</button>
+      </nav>
+    </header>
+    <main class="mx-auto w-full max-w-5xl p-4 flex-1">
+      <section id="tab-stats" class="tab-pane hidden grid gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5"><p class="text-xs text-gray-400">کل فیلم و سریال</p><p id="statTitles" class="mt-2 text-3xl font-black">0</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5"><p class="text-xs text-gray-400">مجموع بازدیدها</p><p id="statViews" class="mt-2 text-3xl font-black text-red-500">0</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5"><p class="text-xs text-gray-400">کاربران</p><p id="statUsers" class="mt-2 text-3xl font-black text-amber-400">0</p></div>
+      </section>
+      <section id="tab-titles" class="tab-pane space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-lg font-bold">فیلم‌ها و سریال‌ها</h2><button type="button" onclick="openTitleModal()" class="rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold">+ افزودن جدید</button></div>
+        <div id="titlesList" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </section>
+      <section id="tab-theme" class="tab-pane hidden grid gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3">
+          <h3 class="font-bold">🎨 ظاهر زنده اپلیکیشن</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div><label class="text-xs text-gray-400">نام برنامه</label><input id="setAppName" class="mt-1 w-full rounded-xl bg-black/50 border border-white/10 p-2 text-sm" /></div>
+            <div><label class="text-xs text-gray-400">زبان</label><select id="setLang" class="mt-1 w-full rounded-xl bg-black/50 border border-white/10 p-2 text-sm"><option value="fa">فارسی</option><option value="en">انگلیسی</option></select></div>
+            <div><label class="text-xs text-gray-400">شعار فارسی</label><input id="setTagFa" class="mt-1 w-full rounded-xl bg-black/50 border border-white/10 p-2 text-sm" /></div>
+            <div><label class="text-xs text-gray-400">شعار انگلیسی</label><input id="setTagEn" class="mt-1 w-full rounded-xl bg-black/50 border border-white/10 p-2 text-sm" dir="ltr" /></div>
+          </div>
+          <div class="flex gap-2"><input id="setLogo" placeholder="لینک لوگو" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /><label class="cursor-pointer rounded-xl bg-white/10 px-3 py-2 text-xs shrink-0">آپلود<input type="file" accept="image/*" hidden onchange="uploadFile(this,'setLogo','logos')" /></label></div>
+          <div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-gray-400 block">رنگ اصلی</label><input id="setPrimary" type="color" class="mt-1 h-10 w-full bg-transparent" /></div><div><label class="text-xs text-gray-400 block">رنگ پس‌زمینه</label><input id="setBg" type="color" class="mt-1 h-10 w-full bg-transparent" /></div></div>
+          <div class="flex gap-4 text-xs"><label class="flex items-center gap-1"><input id="setAds" type="checkbox" /> تبلیغات</label><label class="flex items-center gap-1 text-amber-400"><input id="setMaint" type="checkbox" /> حالت تعمیر</label></div>
+          <button type="button" onclick="saveTheme()" class="w-full rounded-xl bg-red-600 py-2.5 text-sm font-bold">ذخیره ظاهر</button>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3">
+          <h3 class="font-bold">📱 چیدمان صفحه اصلی</h3>
+          <div id="sectionsList" class="space-y-2"></div>
+          <div class="grid gap-2 pt-3 border-t border-white/10 sm:grid-cols-2">
+            <input id="secTitleFa" placeholder="عنوان فارسی" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><input id="secTitleEn" placeholder="عنوان انگلیسی" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" />
+            <select id="secType" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs"><option value="hero_slider">اسلایدر</option><option value="latest">تازه‌ترین</option><option value="trending">پربازدید</option><option value="ad_banner">بنر</option></select>
+            <button type="button" onclick="addSection()" class="rounded-xl bg-emerald-600 py-2 text-xs font-bold">+ افزودن بخش</button>
+          </div>
+        </div>
+      </section>
+      <section id="tab-more" class="tab-pane hidden grid gap-5 lg:grid-cols-2">
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3"><h3 class="font-bold">🏷️ ژانرها</h3><div class="flex gap-2"><input id="gFa" placeholder="فارسی" class="flex-1 rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><input id="gEn" placeholder="English" class="flex-1 rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /><button type="button" onclick="addGenre()" class="rounded-xl bg-red-600 px-4 text-xs font-bold">+</button></div><div id="genresList" class="flex flex-wrap gap-2"></div></div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3"><h3 class="font-bold">🔔 اعلان</h3><input id="nTitle" placeholder="عنوان" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><textarea id="nBody" placeholder="متن..." rows="2" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs"></textarea><button type="button" onclick="sendNotif()" class="w-full rounded-xl bg-amber-500 py-2 text-xs font-bold text-black">ارسال</button></div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3"><h3 class="font-bold">📢 تبلیغات</h3><div class="grid gap-2 sm:grid-cols-2"><input id="adTitle" placeholder="عنوان" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><select id="adPlace" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs"><option value="home_banner">بنر</option><option value="pre_roll_video">ویدیو</option></select><input id="adMedia" placeholder="لینک تصویر" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /><input id="adTarget" placeholder="لینک مقصد" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /></div><button type="button" onclick="addAd()" class="w-full rounded-xl bg-indigo-600 py-2 text-xs font-bold">ثبت</button><div id="adsList" class="space-y-2"></div></div>
+        <div class="rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3"><h3 class="font-bold">👥 کاربران</h3><div id="usersList" class="space-y-2 max-h-60 overflow-y-auto"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="titleModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 overflow-y-auto">
+    <div class="my-6 w-full max-w-2xl rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-white/10 pb-2"><h3 class="font-bold">فیلم / سریال</h3><button type="button" onclick="closeTitleModal()" class="text-xl">×</button></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <select id="tType" onchange="toggleMovieLinks()" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs"><option value="movie">فیلم</option><option value="series">سریال</option></select>
+        <select id="tCat" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs"></select>
+        <input id="tFa" placeholder="نام فارسی *" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><input id="tEn" placeholder="نام انگلیسی" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" />
+        <input id="tYear" type="number" value="2026" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" /><input id="tImdb" type="number" step="0.1" value="8.0" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" />
+        <select id="tCountry" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs"></select><input id="tTrailer" placeholder="لینک تریلر" class="rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" />
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2">
+        <div class="flex gap-1"><input id="tPoster" placeholder="لینک پوستر" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /><label class="cursor-pointer rounded-xl bg-white/10 px-3 py-2 text-xs shrink-0">آپلود<input type="file" accept="image/*" hidden onchange="uploadFile(this,'tPoster','posters')" /></label></div>
+        <div class="flex gap-1"><input id="tBanner" placeholder="لینک بنر" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs" dir="ltr" /><label class="cursor-pointer rounded-xl bg-white/10 px-3 py-2 text-xs shrink-0">آپلود<input type="file" accept="image/*" hidden onchange="uploadFile(this,'tBanner','banners')" /></label></div>
+      </div>
+      <textarea id="tDesc" rows="2" placeholder="توضیحات" class="w-full rounded-xl bg-black/50 border border-white/10 p-2 text-xs"></textarea>
+      <div id="tGenresBox" class="flex flex-wrap gap-2"></div>
+      <div id="movieLinksBox" class="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
+        <div class="flex justify-between text-xs"><span class="font-bold">لینک پخش فیلم</span><button type="button" onclick="addVideoRow()" class="text-red-400">+ کیفیت</button></div>
+        <div id="videoRows" class="space-y-2"></div>
+        <div class="flex justify-between text-xs pt-2 border-t border-white/10"><span>زیرنویس</span><button type="button" onclick="addSubRow()" class="text-amber-400">+ زیرنویس</button></div>
+        <div id="subRows" class="space-y-2"></div>
+      </div>
+      <div class="flex gap-4 text-xs"><label class="flex items-center gap-1"><input id="tFeatured" type="checkbox" /> اسلایدر</label><label class="flex items-center gap-1"><input id="tPub" type="checkbox" checked /> منتشر</label></div>
+      <button type="button" onclick="saveTitle()" class="w-full rounded-xl bg-red-600 py-2.5 text-sm font-bold">ذخیره</button>
+    </div>
+  </div>
+
+  <div id="seriesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#14141C] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-white/10 pb-2"><h3 id="seriesTitleName" class="font-bold text-sm">فصل و قسمت</h3><button type="button" onclick="document.getElementById('seriesModal').classList.add('hidden')" class="text-xl">×</button></div>
+      <div class="flex flex-wrap items-center gap-2"><div id="seasonsTabs" class="flex flex-wrap gap-2"></div><div class="flex gap-1 mr-auto"><input id="newSeasonNum" type="number" value="1" class="w-14 rounded-lg bg-black/50 border border-white/10 p-1.5 text-xs text-center" /><button type="button" onclick="addSeason()" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold">+ فصل</button></div></div>
+      <div class="grid gap-2 sm:grid-cols-12 rounded-xl bg-black/40 p-3 border border-white/10">
+        <input id="epNum" type="number" value="1" class="sm:col-span-2 rounded-lg bg-black/60 border border-white/10 p-2 text-xs" /><input id="epTitle" placeholder="عنوان" class="sm:col-span-4 rounded-lg bg-black/60 border border-white/10 p-2 text-xs" /><select id="epQual" class="sm:col-span-2 rounded-lg bg-black/60 border border-white/10 p-2 text-xs"><option>720p</option><option selected>1080p</option><option>4K</option></select><input id="epUrl" placeholder="لینک پخش *" class="sm:col-span-4 rounded-lg bg-black/60 border border-white/10 p-2 text-xs" dir="ltr" /><input id="epSub" placeholder="لینک زیرنویس" class="sm:col-span-9 rounded-lg bg-black/60 border border-white/10 p-2 text-xs" dir="ltr" /><button type="button" onclick="addEpisode()" class="sm:col-span-3 rounded-lg bg-red-600 py-2 text-xs font-bold">+ قسمت</button>
+      </div>
+      <div id="episodesList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>
