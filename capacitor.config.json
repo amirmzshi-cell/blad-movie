@@ -1,0 +1,8 @@
+{
+  "appId": "com.bloodmovie.app",
+  "appName": "BLOODMOVIE",
+  "webDir": "pro",
+  "android": {
+    "allowMixedContent": true
+  }
+}
