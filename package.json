@@ -4,7 +4,9 @@
   "private": true,
   "dependencies": {
     "@capacitor/core": "^7.0.0",
-    "@capacitor/android": "^7.0.0"
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "@capawesome/capacitor-android-edge-to-edge-support": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
