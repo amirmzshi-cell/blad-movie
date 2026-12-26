@@ -1,0 +1,88 @@
+name: Build BLOODMOVIE APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Build Android APK
+        run: |
+          npm install
+          npm install -D @capacitor/assets sharp
+          npm rm @capawesome/capacitor-android-edge-to-edge-support @capacitor/status-bar || true
+          npx cap add android
+          npx cap sync android
+          node -e "
+          const fs = require('fs');
+          const sharp = require('sharp');
+          (async () => {
+            const files = fs.readdirSync('.').filter(f => /\.(png|jpe?g|webp)$/i.test(f) && !/^BLOODMOVIE/i.test(f));
+            const src = fs.existsSync('assets/icon-only.png') ? 'assets/icon-only.png' : files[0];
+            if (!src) return;
+            fs.mkdirSync('assets', { recursive: true });
+            await sharp(src).resize(1024, 1024, { fit: 'cover' }).png().toFile('assets/icon-only.png');
+            const fg = await sharp(src).resize(760, 760, { fit: 'cover' }).png().toBuffer();
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#07070B' } }).composite([{ input: fg, gravity: 'center' }]).png().toFile('assets/icon-foreground.png');
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#07070B' } }).png().toFile('assets/icon-background.png');
+            const sp = await sharp(src).resize(520, 520, { fit: 'cover' }).png().toBuffer();
+            await sharp({ create: { width: 2732, height: 2732, channels: 4, background: '#07070B' } }).composite([{ input: sp, gravity: 'center' }]).png().toFile('assets/splash.png');
+            fs.copyFileSync('assets/splash.png', 'assets/splash-dark.png');
+          })();
+          "
+          if [ -f assets/icon-only.png ]; then npx @capacitor/assets generate --android; fi
+          grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/java/com/bloodmovie/app/MainActivity.java
+          package com.bloodmovie.app;
+
+          import android.os.Bundle;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              hideSystemUI();
+            }
+
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+              super.onWindowFocusChanged(hasFocus);
+              if (hasFocus) {
+                hideSystemUI();
+              }
+            }
+
+            private void hideSystemUI() {
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+              if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsetsCompat.Type.systemBars());
+              }
+            }
+          }
+          EOF
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk BLOODMOVIE.apk
+          gh release upload v1.0 BLOODMOVIE.apk --clobber || gh release create v1.0 BLOODMOVIE.apk --title "BLOODMOVIE APK" --notes "Android APK"
