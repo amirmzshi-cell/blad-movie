@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLAD MOVIE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2"><\/scr'+'ipt>');}</script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>body{font-family:'Vazirmatn',sans-serif;background:#09090D;color:#fff;user-select:none;}</style>
+</head>
+<body class="min-h-screen pb-20">
+  <div id="maintBox" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center">
+    <h1 class="text-2xl font-black text-red-600 mb-2">BLAD MOVIE</h1>
+    <p id="maintMsg" class="text-sm text-gray-300"></p>
+  </div>
+
+  <div id="mainApp">
+    <header class="sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-[#09090D]/90 backdrop-blur border-b border-white/5">
+      <div class="flex items-center gap-2"><img id="brandLogo" class="hidden w-8 h-8 rounded-lg object-cover" /><span id="brandName" class="text-xl font-black">BLAD MOVIE</span></div>
+      <span id="brandTag" class="text-[10px] text-gray-400"></span>
+    </header>
+
+    <main class="p-4 max-w-2xl mx-auto">
+      <div id="pane-home" class="p-pane space-y-5"></div>
+      <div id="pane-search" class="p-pane hidden space-y-3">
+        <input id="searchInput" oninput="renderSearch()" placeholder="جست‌وجوی فیلم یا سریال..." class="w-full rounded-xl bg-[#14141C] border border-white/10 p-3 text-sm" />
+        <div class="flex gap-2">
+          <button onclick="S.sType='all';renderSearch()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">همه</button>
+          <button onclick="S.sType='movie';renderSearch()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">فیلم</button>
+          <button onclick="S.sType='series';renderSearch()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">سریال</button>
+        </div>
+        <div id="genreChips" class="flex gap-2 overflow-x-auto pb-1"></div>
+        <div id="searchResults" class="grid grid-cols-3 gap-3"></div>
+      </div>
+      <div id="pane-list" class="p-pane hidden space-y-3">
+        <h2 class="font-bold text-base">علاقه‌مندی‌ها</h2>
+        <div id="favListBox" class="space-y-2"></div>
+      </div>
+      <div id="pane-profile" class="p-pane hidden space-y-4">
+        <div id="profileAuthBox"></div>
+        <button onclick="toggleLang()" class="w-full bg-[#14141C] p-4 rounded-2xl flex justify-between text-sm font-bold"><span>زبان برنامه / Language</span><span class="text-red-500">FA / EN</span></button>
+        <h3 class="font-bold text-sm">🔔 اعلان‌ها</h3>
+        <div id="notifsBox" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#14141C] border-t border-white/10 flex justify-around py-2.5 text-xs font-bold">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn">🏠 خانه</button>
+      <button onclick="switchTab('search')" data-tab="search" class="nav-btn">🔍 جست‌وجو</button>
+      <button onclick="switchTab('list')" data-tab="list" class="nav-btn">🔖 لیست من</button>
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn">👤 پروفایل</button>
+    </nav>
+  </div>
+
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-[#09090D] overflow-y-auto">
+    <button onclick="$('detailModal').classList.add('hidden')" class="fixed top-4 right-4 z-50 bg-black/70 px-3 py-1.5 rounded-full text-sm font-bold">✕</button>
+    <img id="dImg" class="w-full h-60 object-cover bg-white/5" />
+    <div class="p-4 space-y-3 max-w-2xl mx-auto">
+      <h2 id="dName" class="text-xl font-black"></h2>
+      <div id="dMeta" class="text-xs text-amber-400"></div>
+      <p id="dDesc" class="text-xs text-gray-300 leading-6"></p>
+      <div class="flex gap-2">
+        <button id="dPlayBtn" class="hidden flex-1 py-3 rounded-xl font-bold text-sm">▶ پخش آنلاین</button>
+        <button id="dFavBtn" onclick="toggleFav()" class="bg-[#14141C] px-5 py-3 rounded-xl text-base"></button>
+      </div>
+      <div id="dSeasons" class="flex gap-2 overflow-x-auto pt-2"></div>
+      <div id="dEpisodes" class="space-y-2 pb-10"></div>
+    </div>
+  </div>
+
+  <div id="playerModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-center">
+    <button onclick="closePlayer()" class="absolute top-4 right-4 z-10 bg-white/15 px-3 py-1.5 rounded-lg text-xs font-bold">✕ بستن</button>
+    <div class="relative w-full">
+      <video id="vid" controls playsinline ontimeupdate="onVidTime()" class="w-full max-h-[70vh] bg-black"></video>
+      <div id="subBox" class="hidden absolute bottom-12 inset-x-4 text-center text-sm bg-black/75 px-3 py-1 rounded-lg pointer-events-none"></div>
+    </div>
+    <div id="qualBtns" class="flex justify-center gap-2 p-4 flex-wrap"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
