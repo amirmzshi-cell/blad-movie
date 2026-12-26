@@ -4,5 +4,15 @@
   "webDir": "pro",
   "android": {
     "allowMixedContent": true
+  },
+  "plugins": {
+    "EdgeToEdge": {
+      "backgroundColor": "#07070B"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#07070B",
+      "overlaysWebView": false
+    }
   }
 }
